@@ -108,61 +108,36 @@
       border-color: var(--gold);
     }
 
-    /* تنسيق حقل الكود العسكري المركب (حرف - رقم) */
-    .code-input-group {
-      display: flex;
-      align-items: center;
-      direction: ltr;
-      background-color: #0b0f19;
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      overflow: hidden;
-      transition: border-color 0.2s;
-    }
-
-    .code-input-group:focus-within {
-      border-color: var(--gold);
-    }
-
-    .code-prefix {
-      width: 68px;
-      border: none !important;
-      border-radius: 0 !important;
-      background-color: #101726 !important;
-      color: var(--gold) !important;
-      font-weight: 800;
-      font-size: 15px;
-      text-align: center;
-      padding: 11px 6px;
-    }
-
-    .code-dash {
-      padding: 0 10px;
-      color: var(--gold);
-      font-weight: 800;
-      font-size: 18px;
-      user-select: none;
-      background-color: #101726;
-      align-self: stretch;
-      display: flex;
-      align-items: center;
-      border-right: 1px solid var(--border-color);
-    }
-
-    .code-number {
-      flex: 1;
-      border: none !important;
-      border-radius: 0 !important;
-      background-color: transparent !important;
-      text-align: center;
-      font-weight: 700;
-      letter-spacing: 1px;
-    }
-
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
+    }
+
+    .student-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .refresh-link {
+      color: var(--gold);
+      cursor: pointer;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+      width: auto;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .refresh-link:hover {
+      color: var(--gold-hover);
+      background: none;
     }
 
     .score-card {
@@ -221,7 +196,7 @@
       color: var(--gold);
     }
 
-    button {
+    button[type="submit"] {
       width: 100%;
       padding: 13px;
       background-color: var(--gold);
@@ -234,11 +209,11 @@
       transition: background-color 0.2s, transform 0.1s;
     }
 
-    button:hover {
+    button[type="submit"]:hover {
       background-color: var(--gold-hover);
     }
 
-    button:disabled {
+    button[type="submit"]:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
@@ -276,34 +251,19 @@
     </div>
 
     <form id="evalForm">
-      <div class="row-2">
-        <div class="form-group">
-          <label>اسم الطالب داخل المقاطعة *</label>
-          <input type="text" id="studentName" placeholder="مثال: هاني الحربي" required />
-        </div>
-        <div class="form-group">
-          <label>الكود العسكري للطالب *</label>
-          <div class="code-input-group">
-            <select id="codePrefix" class="code-prefix" aria-label="حرف الكود">
-              <option value="P" selected>P</option>
-              <option value="H">H</option>
-              <option value="R">R</option>
-              <option value="G">G</option>
-              <option value="E">E</option>
-            </select>
-            <span class="code-dash">-</span>
-            <input
-              type="text"
-              id="codeNumber"
-              class="code-number"
-              inputmode="numeric"
-              pattern="[0-9]+"
-              maxlength="5"
-              placeholder="209"
-              oninput="this.value = this.value.replace(/[^0-9]/g, '')"
-              required
-            />
-          </div>
+      <div class="form-group">
+        <label>بحث سريع عن الطالب (بالاسم أو الكود)</label>
+        <input type="text" id="studentSearch" placeholder="اكتب اسم الطالب أو الكود لتصفية القائمة..." oninput="filterStudents()" />
+      </div>
+
+      <div class="form-group">
+        <label>الطالب المرشح (رتبة رئيس رقباء فقط) *</label>
+        <select id="studentSelect" required>
+          <option value="" disabled selected>⏳ جاري جلب قائمة رؤساء الرقباء من جدول الشيرف...</option>
+        </select>
+        <div class="student-meta">
+          <span id="studentCount">يتم التحميل من الشيت...</span>
+          <button type="button" class="refresh-link" onclick="loadStudentsFromSheet()">🔄 تحديث القائمة</button>
         </div>
       </div>
 
@@ -395,6 +355,147 @@
 
   <script>
     const PRACTICAL_WEBHOOK = "https://discord.com/api/webhooks/1573071291605328022/RX_RtQ18T2-XA1Z1rsAD6I6ZH7ht1jSsiy7z3zBbjzFhGv5A4gIW-2fidOsByuB-opAK";
+    const SHEET_ID = "18rCNLPv7a-Y6b8wwN1FiE-kGalSccOiEieZyQJYxhc8";
+    const SHEET_GID = "0";
+    const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+
+    let masterSergeantStudents = [];
+
+    function normalizeArabic(text) {
+      return (text || "")
+        .replace(/ـ/g, "")
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let current = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const next = text[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && next === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === "," && !inQuotes) {
+          row.push(current.trim());
+          current = "";
+        } else if ((char === "\n" || (char === "\r" && next === "\n")) && !inQuotes) {
+          if (char === "\r") i++;
+          row.push(current.trim());
+          rows.push(row);
+          row = [];
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      if (current.length > 0 || row.length > 0) {
+        row.push(current.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function renderStudentOptions(list) {
+      const select = document.getElementById("studentSelect");
+      select.innerHTML = "";
+
+      if (list.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.disabled = true;
+        opt.selected = true;
+        opt.textContent = "— لا يوجد طلاب مطابقون للبحث في رتبة رئيس رقباء —";
+        select.appendChild(opt);
+        return;
+      }
+
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.disabled = true;
+      defaultOpt.selected = true;
+      defaultOpt.textContent = `— اختر الطالب من القائمة (${list.length}) —`;
+      select.appendChild(defaultOpt);
+
+      list.forEach((st) => {
+        const opt = document.createElement("option");
+        opt.value = JSON.stringify({ name: st.name, code: st.code });
+        opt.textContent = `${st.name} [${st.code}]`;
+        select.appendChild(opt);
+      });
+    }
+
+    function filterStudents() {
+      const q = normalizeArabic(document.getElementById("studentSearch").value).toLowerCase();
+      if (!q) {
+        renderStudentOptions(masterSergeantStudents);
+        return;
+      }
+      const filtered = masterSergeantStudents.filter((st) => {
+        const normName = normalizeArabic(st.name).toLowerCase();
+        const normCode = st.code.toLowerCase();
+        return normName.includes(q) || normCode.includes(q);
+      });
+      renderStudentOptions(filtered);
+    }
+
+    async function loadStudentsFromSheet() {
+      const select = document.getElementById("studentSelect");
+      const countLabel = document.getElementById("studentCount");
+
+      select.innerHTML = `<option value="" disabled selected>⏳ جاري جلب قائمة رؤساء الرقباء...</option>`;
+      countLabel.textContent = "جاري الاتصال بجدول الشيرف...";
+
+      try {
+        const res = await fetch(`${SHEET_CSV_URL}&t=${Date.now()}`);
+        if (!res.ok) throw new Error("تعذر الوصول للشيت");
+
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+
+        // العمود A (index 0): الاسم | العمود B (index 1): الرتبة | العمود C (index 2): الكود
+        const extracted = [];
+        const seen = new Set();
+
+        for (let i = 0; i < rows.length; i++) {
+          const cols = rows[i];
+          if (cols.length < 3) continue;
+
+          const rawName = (cols[0] || "").trim();
+          const rawRank = normalizeArabic(cols[1] || "");
+          const rawCode = (cols[2] || "").trim();
+
+          if (!rawName || !rawCode) continue;
+
+          if (rawRank === "رئيس رقباء" || rawRank === "رئيس الرقباء") {
+            const uniqueKey = `${rawName}|${rawCode}`;
+            if (!seen.has(uniqueKey)) {
+              seen.add(uniqueKey);
+              extracted.push({ name: rawName, code: rawCode });
+            }
+          }
+        }
+
+        masterSergeantStudents = extracted;
+        renderStudentOptions(masterSergeantStudents);
+        countLabel.textContent = `تم استيراد ${masterSergeantStudents.length} طالب برتبة رئيس رقباء`;
+      } catch (err) {
+        select.innerHTML = `<option value="" disabled selected>⚠️ تعذر جلب البيانات — تأكد أن مشاركة الشيت "أي شخص لديه الرابط"</option>`;
+        countLabel.textContent = "فشل الاتصال بالشيت";
+      }
+    }
 
     function updateScores() {
       const d = Number(document.getElementById("discipline").value);
@@ -414,14 +515,21 @@
       const btn = document.getElementById("submitBtn");
       const alertBox = document.getElementById("statusAlert");
 
+      const selectedVal = document.getElementById("studentSelect").value;
+      if (!selectedVal) {
+        alertBox.textContent = "⚠️ الرجاء اختيار الطالب من القائمة أولاً.";
+        alertBox.className = "alert error";
+        return;
+      }
+
+      const studentObj = JSON.parse(selectedVal);
+      const studentName = studentObj.name;
+      const studentCode = studentObj.code;
+
       btn.disabled = true;
       btn.textContent = "جاري الإرسال...";
       alertBox.className = "alert";
 
-      const studentName = document.getElementById("studentName").value.trim();
-      const codePrefix = document.getElementById("codePrefix").value;
-      const codeNumber = document.getElementById("codeNumber").value.trim();
-      const studentCode = `${codePrefix}-${codeNumber}`;
       const evaluatorName = document.getElementById("evaluatorName").value.trim();
       const d = Number(document.getElementById("discipline").value);
       const f = Number(document.getElementById("field").value);
@@ -467,9 +575,10 @@
         });
 
         if (res.ok) {
-          alertBox.textContent = "✅ تم إرسال تقييم الطالب بنجاح إلى روم الاختبار العملي بانتظار اعتماد المسؤول.";
+          alertBox.textContent = `✅ تم إرسال تقييم (${studentName} [${studentCode}]) بنجاح إلى روم الاختبار العملي بانتظار اعتماد المسؤول.`;
           alertBox.className = "alert success";
           document.getElementById("evalForm").reset();
+          renderStudentOptions(masterSergeantStudents);
           updateScores();
         } else {
           throw new Error("فشل الإرسال للديسكورد");
@@ -482,6 +591,8 @@
         btn.textContent = "إرسال التقييم للاعتماد في الديسكورد";
       }
     });
+
+    window.addEventListener("DOMContentLoaded", loadStudentsFromSheet);
   </script>
 </body>
 </html>
