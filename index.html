@@ -18,7 +18,8 @@
       --danger: #ef4444;
     }
 
-- {
+    /* تم إصلاح العلامة هنا من - إلى * لضبط تناسق الحقول */
+    * {
       box-sizing: border-box;
       font-family: 'Cairo', sans-serif;
     }
@@ -36,7 +37,7 @@
 
     .container {
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       background-color: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 16px;
@@ -118,6 +119,7 @@
       border-radius: 10px;
       overflow: hidden;
       transition: border-color 0.2s;
+      height: 46px;
     }
 
     .code-input-group:focus-within {
@@ -126,6 +128,7 @@
 
     .code-prefix {
       width: 68px;
+      height: 100%;
       border: none !important;
       border-radius: 0 !important;
       background-color: #101726 !important;
@@ -133,7 +136,7 @@
       font-weight: 800;
       font-size: 15px;
       text-align: center;
-      padding: 11px 6px;
+      padding: 0 6px;
     }
 
     .code-dash {
@@ -143,7 +146,7 @@
       font-size: 18px;
       user-select: none;
       background-color: #101726;
-      align-self: stretch;
+      height: 100%;
       display: flex;
       align-items: center;
       border-right: 1px solid var(--border-color);
@@ -151,6 +154,7 @@
 
     .code-number {
       flex: 1;
+      height: 100%;
       border: none !important;
       border-radius: 0 !important;
       background-color: transparent !important;
@@ -162,7 +166,13 @@
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 14px;
+    }
+
+    @media (max-width: 500px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
     }
 
     .score-card {
@@ -265,6 +275,97 @@
       border: 1px solid var(--danger);
       color: #f87171;
       display: block;
+    }
+
+    /* تنسيق قسم دليل وتعليمات وأسئلة المدربين */
+    .guide-section {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .guide-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .instructions-box {
+      background-color: rgba(212, 168, 67, 0.08);
+      border: 1px solid rgba(212, 168, 67, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .instructions-box ul {
+      margin: 6px 0 0;
+      padding-right: 18px;
+      font-size: 13px;
+      color: #e5e7eb;
+      line-height: 1.7;
+    }
+
+    details.qa-card {
+      background-color: #0e1422;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    details.qa-card[open] {
+      border-color: rgba(212, 168, 67, 0.5);
+    }
+
+    details.qa-card summary {
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    details.qa-card summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.qa-card summary::after {
+      content: "▼";
+      font-size: 11px;
+      color: var(--gold);
+      transition: transform 0.2s;
+    }
+
+    details.qa-card[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .qa-content {
+      padding: 0 16px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(37, 48, 74, 0.6);
+    }
+
+    .qa-content ul {
+      margin: 10px 0 0;
+      padding-right: 18px;
+      line-height: 1.8;
+    }
+
+    .qa-content li strong {
+      color: #e5e7eb;
     }
   </style>
 </head>
@@ -392,6 +493,65 @@
       <button type="submit" id="submitBtn">إرسال التقييم للاعتماد في الديسكورد</button>
       <div id="statusAlert" class="alert"></div>
     </form>
+
+    <!-- قسم تعليمات وأسئلة المدربين المضافة -->
+    <div class="guide-section">
+      <h2 class="guide-title">📋 دليل وتعليمات وأسئلة المدربين</h2>
+      
+      <div class="instructions-box">
+        <strong style="color: var(--gold); font-size: 13px;">تعليمات عامة للمقيّم:</strong>
+        <ul>
+          <li>تأكد من صحة <strong>الاسم والكود العسكري</strong> للطالب قبل إرسال التقييم.</li>
+          <li>قيّم كل قسم بموضوعية من 0 إلى 10 بناءً على إجابة الطالب وتصرفه الفعلي.</li>
+          <li>اكتب أي ملاحظات مهمة (مثل نقاط القوة أو الضعف) في خانة الملاحظات لتسهيل الاعتماد.</li>
+          <li>الأسئلة التالية استرشادية ويمكنك إضافة سيناريوهات مشابهة لقياس سرعة البديهة.</li>
+        </ul>
+      </div>
+
+      <details class="qa-card">
+        <summary>1. أسئلة قسم الانضباط</summary>
+        <div class="qa-content">
+          <ul>
+            <li><strong>السؤال 1:</strong> ما هو التسلسل القيادي الصحيح عند رفع شكوى أو طلب رسمي؟</li>
+            <li><strong>السؤال 2:</strong> كيف تتصرف إذا صدر لك أمر من رتبة أعلى وتعتقد أنه مخالف للبروتوكول؟</li>
+            <li><strong>السؤال 3:</strong> ما هي ضوابط الالتزام بالراديو (الموجات) والمظهر العسكري أثناء الخدمة؟</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-card">
+        <summary>2. أسئلة قسم الميدان</summary>
+        <div class="qa-content">
+          <ul>
+            <li><strong>السؤال 1:</strong> ما هي خطوات تأمين موقع الجريمة أو الحادث قبل وصول الوحدات المساندة؟</li>
+            <li><strong>السؤال 2:</strong> متى يُسمح لك باستخدام القوة أو السلاح الناري أثناء المطاردة أو المداهمة؟</li>
+            <li><strong>السؤال 3:</strong> كيف تتعامل مع بلاغ استيقاف مروري لمركبة مشبوهة تحتوي على أكثر من شخص؟</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-card">
+        <summary>3. أسئلة قسم الـعـام</summary>
+        <div class="qa-content">
+          <ul>
+            <li><strong>السؤال 1:</strong> ما هو الهدف الأساسي من ترشحك لرتبة ضابط، وما الذي يميزك عن غيرك؟</li>
+            <li><strong>السؤال 2:</strong> كيف توازن بين الحزم في تطبيق القانون والتعامل الراقي مع المواطنين؟</li>
+            <li><strong>السؤال 3:</strong> إذا حدث خطأ ميداني من أحد أفراد دوريتك، كيف تتصرف كضابط مسؤول؟</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="qa-card">
+        <summary>4. أسئلة قسم التفاوض</summary>
+        <div class="qa-content">
+          <ul>
+            <li><strong>السؤال 1:</strong> ما هي القواعد الذهبية الأساسية عند بدء التفاوض مع خاطف رهائن؟</li>
+            <li><strong>السؤال 2:</strong> كيف تسيطر على أعصابك إذا كان الخاطف متوتراً أو يهدد بإنهاء حياة الرهينة؟</li>
+            <li><strong>السؤال 3:</strong> ما هي المطالب التي يُسمح لك بالموافقة عليها، والمطالب المرفوضة تماماً؟</li>
+          </ul>
+        </div>
+      </details>
+    </div>
   </div>
 
   <script>
